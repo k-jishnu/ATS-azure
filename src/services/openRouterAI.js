@@ -2,16 +2,21 @@
  * OpenRouter AI Service for ATS Analysis
  */
 
-const API_KEY = import.meta.env.VITE_OPENROUTER_API_KEY;
+const rawApiKey = import.meta.env.VITE_OPENROUTER_API_KEY;
+// Clean the API key in case it was pasted into Vercel with quotes or extra spaces
+const API_KEY = rawApiKey ? rawApiKey.replace(/^["']|["']$/g, '').trim() : undefined;
 const MODEL = import.meta.env.VITE_OPENROUTER_MODEL || "qwen/qwen3-next-80b-a3b-instruct:free";
 
 console.log("DEBUG: OpenRouter Config Loaded");
 console.log("Model:", MODEL);
-console.log("Key:", API_KEY ? "Present (Starts with " + API_KEY.substring(0, 3) + "...)" : "Missing");
+console.log("Key:", API_KEY ? "Present (Starts with " + API_KEY.substring(0, 6) + "...)" : "Missing");
 
 export const analyzeCandidateProfile = async (job, candidate) => {
     if (!API_KEY) {
-        throw new Error("OpenRouter API key is missing. Please check your .env file.");
+        throw new Error("OpenRouter API key is missing. Please check your .env / Vercel variables.");
+    }
+    if (!API_KEY.startsWith("sk-or-")) {
+        throw new Error("Invalid OpenRouter API Key format. Make sure you pasted it in Vercel WITHOUT extra quotes.");
     }
 
     const systemPrompt = `You are an expert AI Applicant Tracking System (ATS) engine. 
@@ -76,6 +81,9 @@ export const analyzeCandidateProfile = async (job, candidate) => {
 export const sendChatMessage = async (messages) => {
     if (!API_KEY) {
         throw new Error("OpenRouter API key is missing.");
+    }
+    if (!API_KEY.startsWith("sk-or-")) {
+        throw new Error("Invalid OpenRouter API Key format. Make sure you pasted it in Vercel WITHOUT extra quotes.");
     }
 
     const controller = new AbortController();
